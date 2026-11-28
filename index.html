@@ -955,7 +955,7 @@
                 const timer = setTimeout(() => {
                     console.warn('不可預約時段讀取逾時');
                     finish([], 'error');
-                }, 8000);
+                }, 30000);
 
                 window[callbackName] = function(response) {
                     if (requestId !== state.slotRequestId) {
