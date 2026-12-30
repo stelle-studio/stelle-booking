@@ -649,7 +649,7 @@
         );
 
         const locations = [
-            { id: 'zhongli', name: '中壢店', address: '中壢區後寮一路', legacy: '中壢店 (中壢區後寮一路)' },
+            { id: 'zhongli', name: '中壢店', address: '桃園市中壢區東興里新興路56號2樓', mapUrl: 'https://share.google/39twoXZiIu52SEh8K', legacy: '中壢店 (中壢區後寮一路)' },
             { id: 'taoyuan', name: '桃園店', address: '桃園區南海街', legacy: '桃園店 (桃園區南海街)' }
         ];
 
@@ -1028,6 +1028,25 @@
             }
         }
 
+        // Keep the legacy location key for slot queries and existing bookings.
+        function mapLink(loc) {
+            const link = document.createElement('a');
+            link.href = loc.mapUrl;
+            link.target = '_blank';
+            link.rel = 'noopener noreferrer';
+            link.style.cssText = 'display:block;color:inherit;text-decoration:underline;text-underline-offset:3px;line-height:1.7;overflow-wrap:anywhere';
+            link.textContent = loc.address + ' ↗';
+            link.title = '開啟 Google 地圖';
+            return link;
+        }
+
+        function displayLocation(id, value) {
+            const field = document.getElementById(id);
+            const loc = locations.find(item => item.mapUrl && String(value).startsWith(item.name));
+            field.textContent = loc ? loc.name : value;
+            if (loc) field.appendChild(mapLink(loc));
+        }
+
         function renderLocations() {
             const container = document.getElementById('locationTabs');
             container.innerHTML = '';
@@ -1051,6 +1070,12 @@
                 if (state.isEditMode) btn.disabled = true;
                 if (state.location === loc.legacy) btn.classList.add('selected');
                 container.appendChild(btn);
+                if (allowed && loc.mapUrl) {
+                    const link = mapLink(loc);
+                    link.textContent = '2027/01/01 起新址 · 開啟 Google 地圖 ↗';
+                    link.style.cssText += ';text-align:center;font-size:13px;padding:5px 0';
+                    container.appendChild(link);
+                }
             });
         }
 
@@ -1403,7 +1428,7 @@
             document.getElementById('confirmName').textContent = name || '未填寫';
             document.getElementById('confirmPhone').textContent = phone || '未填寫';
             document.getElementById('confirmService').textContent = selectedServiceObjects().map(s => s.name + '：' + (s.price === null ? (s.priceText || '需確認') : s.price < 0 ? '−' + money(-s.price) : money(s.price))).join('\n') || '未選擇';
-            document.getElementById('confirmLocation').textContent = state.location || '未選擇';
+            displayLocation('confirmLocation', state.location || '未選擇');
             document.getElementById('confirmDateTime').textContent = `${state.date || '未選擇'} ${state.time || ''}`;
             document.getElementById('confirmDuration').textContent = formatOperationTime(getSelectedDuration());
             document.getElementById('confirmTotal').textContent = total === null ? '需確認' : money(total);
@@ -1423,7 +1448,7 @@
             document.getElementById('booking-details-section').style.display = 'block';
             document.getElementById('viewName').innerText = state.currentParams.name || profile.displayName;
             document.getElementById('viewService').innerText = (state.currentParams.service || '未指定').replace(/ \+ /g, '\n');
-            document.getElementById('viewLocation').innerText = state.currentParams.location || '未指定';
+            displayLocation('viewLocation', state.currentParams.location || '未指定');
             document.getElementById('viewTime').innerText = state.currentParams.time || '未指定';
         }
 
@@ -1544,6 +1569,8 @@
                 service,
                 serviceNames,
                 location,
+                locationDisplay: location === locations[0].legacy ? locations[0].name + ' (' + locations[0].address + ')' : location,
+                locationMapUrl: location === locations[0].legacy ? locations[0].mapUrl : '',
                 date,
                 time,
                 userId,
@@ -1590,7 +1617,7 @@
         function showCustomModal(name, service, location, date, time, total) {
             document.getElementById('modalName').innerText = name;
             document.getElementById('modalService').innerText = service.replace(/ \+ /g, '\n');
-            document.getElementById('modalLocation').innerText = location;
+            displayLocation('modalLocation', location);
             document.getElementById('modalDate').innerText = date;
             document.getElementById('modalTime').innerText = time;
             document.getElementById('modalTotal').innerText = total === null ? '需確認' : money(total);
